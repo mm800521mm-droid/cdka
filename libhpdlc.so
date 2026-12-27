@@ -92,6 +92,8 @@ function hpDrawTraitFill(left, top, right, bottom, ratio, mask) {
     }
 }
 
+var hpTraitDiagSeen = {};
+
 function hpReadUnits() {
     var result = [];
     var b = hpGetBase();
@@ -101,6 +103,19 @@ function hpReadUnits() {
             var max = unit.add(0x848EC).readU32();
             var cur = unit.add(0x848F0).readU32();
             if (cur > 0 && max > 0) {
+                if (team === 1 && !hpTraitDiagSeen[slot]) {
+                    hpTraitDiagSeen[slot] = true;
+                    try {
+                        var diagOffsets = [0x848C8, 0x848CC, 0x848D0, 0x848D4, 0x848D8, 0x848DC, 0x848E0, 0x848E4, 0x848E8, 0x848EC, 0x848F0, 0x848F4];
+                        var diagValues = [];
+                        for (var di = 0; di < diagOffsets.length; di++) {
+                            diagValues.push('+' + diagOffsets[di].toString(16) + '=0x' + unit.add(diagOffsets[di]).readU32().toString(16));
+                        }
+                        console.log('HPDLC_TRAIT_DIAG team=1 slot=' + slot + ' max=' + max + ' cur=' + cur + ' fields=' + diagValues.join(','));
+                    } catch (diagError) {
+                        console.log('HPDLC_TRAIT_DIAG_ERROR slot=' + slot + ' error=' + diagError);
+                    }
+                }
                 result.push({
                     team: team,
                     slot: slot,
