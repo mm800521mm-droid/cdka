@@ -15,6 +15,7 @@ console.log('HPDLC_LOADED module=' + hpMod.base.toString());
 var hpBase = hpMod.base;
 var hpGetBase = new NativeFunction(hpBase.add(0x735B94), 'pointer', []);
 var hpUnits = [];
+var hpBases = [];
 var hpBattleActive = false;
 var hpImageView = null;
 var hpBitmap = null;
@@ -52,6 +53,10 @@ function hpReadUnits() {
     var base1Cur = b1.add(0x848F0).readU32();
     var base0Max = b0.add(0x848EC).readU32();
     var base1Max = b1.add(0x848EC).readU32();
+    hpBases = [
+        { team: 0, cur: base0Cur, max: base0Max },
+        { team: 1, cur: base1Cur, max: base1Max }
+    ];
     hpBattleActive = base0Cur > 0 && base1Cur > 0 && base0Max > 0 && base1Max > 0;
     for (var team = 0; team < 2; team++) {
         for (var slot = 1; slot < 0x33; slot++) {
@@ -84,89 +89,108 @@ function hpReadCamera() {
 function hpReadFieldScale() {
     try {
         var v = hpGetBase().add(0x3540).readFloat();
-        if (isFinite(v) && v > 0.05 && v < 5.0) return v;
-    } catch (e) {}
-    return 1.0;
-}
-
-function hpDrawFrame() {
+       function hpDrawFrame() {
     if (hpCanvas === null || hpBitmap === null) return;
     var w = hpBitmap.getWidth();
     var h = hpBitmap.getHeight();
     hpBitmap.eraseColor(0);
-    hpPaint.text.setTextAlign(hpPaint.alignCenter);
-    if (HP_TEST_MARKER) {
-        hpPaint.text.setTextSize(26.0 * (w / HP_WIDTH_REF));
-        hpPaint.text.setColor(hpPaint.textColor);
-        hpCanvas.drawRect(w / 2 - 150, 20, w / 2 + 150, 70, hpPaint.bg);
-        hpCanvas.drawText('HPDLC OK', w / 2, 58, hpPaint.text);
-    }
-    if (hpUnits.length === 0) return;
+    if (!hpBattleActive) return;
 
     var kx = w / HP_WIDTH_REF;
     var ky = h / HP_HEIGHT_REF;
-    var barW = 150.0 * kx;
-    var barH = 16.0 * kx;
+    var text = hpPaint.text;
+    text.setTextAlign(hpPaint.alignCenter);
+    text.setColor(hpPaint.textColor);
+
+    if (HP_TEST_MARKER) {
+        text.setTextSize(26.0 * kx);
+        hpCanvas.drawRect(w / 2 - 150 * kx, 20 * ky, w / 2 + 150 * kx, 70 * ky, hpPaint.bg);
+        hpCanvas.drawText('HPDLC OK', w / 2, 58 * ky, text);
+    }
+
+    // Battle Cats-style base HP labels: enemy base on the left, player base on the right.
+    var baseTextSize = 34.0 * kx;
+    text.setTextSize(baseTextSize);
+    if (hpPaint.outline !== null) hpPaint.outline.setTextSize(baseTextSize);
+    for (var bi = 0; bi < hpBases.length; bi++) {
+        var base = hpBases[bi];
+        var bx = (base.team === 0 ? 0.71 : 0.29) * w;
+        var by = 0.355 * h;
+        var label = base.cur + '/' + base.max;
+        if (hpPaint.outline !== null) hpCanvas.drawText(label, bx, by, hpPaint.outline);
+        hpCanvas.drawText(label, bx, by, text);
+    }
+
+    var barW = 178.0 * kx;
+    var barH = 15.0 * kx;
     var barY = h * 0.56;
-    var textSize = 26.0 * kx;
-    hpPaint.text.setTextAlign(hpPaint.alignCenter);
-    hpPaint.text.setTextSize(textSize);
+    var textSize = 19.0 * kx;
+    text.setTextSize(textSize);
 
     var placed = [];
     var bossUnit = null;
-    for (var bi = 0; bi < hpUnits.length; bi++) {
-        var bu = hpUnits[bi];
-        if (bu.team === 1 && bu.max >= HP_BOSS_THRESHOLD) {
-            if (bossUnit === null || bu.max > bossUnit.max) bossUnit = bu;
+    for (var i = 0; i < hpUnits.length; i++) {
+        var candidate = hpUnits[i];
+        if (candidate.team === 1 && candidate.max >= HP_BOSS_THRESHOLD) {
+            if (bossUnit === null || candidate.max > bossUnit.max) bossUnit = candidate;
         }
     }
-    for (var i = 0; i < hpUnits.length; i++) {
-        var u = hpUnits[i];
-        if (bossUnit !== null && u.team === bossUnit.team && u.slot === bossUnit.slot) {
-            continue;
-        }
+
+    // Compact outlined bars above active units, matching the reference screenshot.
+    for (var j = 0; j < hpUnits.length; j++) {
+        var u = hpUnits[j];
+        if (bossUnit !== null && u.team === bossUnit.team && u.slot === bossUnit.slot) continue;
         var teamOffset = (u.team === 0) ? HP_TEAM0_OFFSET : HP_TEAM1_OFFSET;
         var sx = (u.x - hpCameraValue) * HP_SCALE_REF * hpFieldScale * kx + teamOffset * kx;
         if (sx < -barW || sx > w + barW) continue;
         var lane = 0;
         while (lane < placed.length) {
-            var laneHit = false;
+            var hit = false;
             for (var p = 0; p < placed[lane].length; p++) {
-                if (Math.abs(placed[lane][p] - sx) < barW * 0.78) {
-                    laneHit = true;
-                    break;
-                }
+                if (Math.abs(placed[lane][p] - sx) < barW * 0.82) { hit = true; break; }
             }
-            if (!laneHit) break;
+            if (!hit) break;
             lane++;
         }
         if (lane >= placed.length) placed.push([]);
         placed[lane].push(sx);
-        var sy = barY - lane * (barH + 4 * ky);
+        var sy = barY - lane * (barH + 5 * ky);
         var ratio = Math.max(0, Math.min(1, u.cur / u.max));
-        hpCanvas.drawRect(sx - barW / 2, sy, sx + barW / 2, sy + barH, hpPaint.bg);
-        var fillPaint = (u.team === 0) ? hpPaint.player : hpPaint.enemy;
-        hpCanvas.drawRect(sx - barW / 2 + 2, sy + 2,
-                          sx - barW / 2 + 2 + (barW - 4) * ratio,
-                          sy + barH - 2, fillPaint);
+        var left = sx - barW / 2;
+        // Black outer frame, white track, then team-coloured remaining HP.
+        hpCanvas.drawRect(left - 2 * kx, sy - 2 * kx, left + barW + 2 * kx, sy + barH + 2 * kx, hpPaint.bg);
+        hpCanvas.drawRect(left, sy, left + barW, sy + barH, hpPaint.track);
+        var fill = (u.team === 0) ? hpPaint.player : hpPaint.enemy;
+        hpCanvas.drawRect(left + 2 * kx, sy + 2 * kx,
+                          left + 2 * kx + (barW - 4 * kx) * ratio,
+                          sy + barH - 2 * kx, fill);
         if (HP_SHOW_NORMAL_TEXT) {
-            hpCanvas.drawText(u.cur + '/' + u.max, sx, sy - 10, hpPaint.text);
+            var unitLabel = String(u.cur);
+            if (hpPaint.outline !== null) hpCanvas.drawText(unitLabel, sx, sy - 5 * ky, hpPaint.outline);
+            hpCanvas.drawText(unitLabel, sx, sy - 5 * ky, text);
         }
     }
 
+    // Boss keeps a dedicated, wide bar at the top of the screen.
     if (bossUnit !== null) {
-        var boss = bossUnit;
-        var bossW = w * 0.55;
-        var bossH = 30.0 * ky;
+        var bossW = w * 0.42;
+        var bossH = 25.0 * ky;
         var bossX = w / 2;
         var bossY = 10.0 * ky;
-        var bossRatio = Math.max(0, Math.min(1, boss.cur / boss.max));
-        hpCanvas.drawRect(bossX - bossW / 2, bossY, bossX + bossW / 2, bossY + bossH, hpPaint.bg);
-        hpCanvas.drawRect(bossX - bossW / 2 + 2, bossY + 2,
-                          bossX - bossW / 2 + 2 + (bossW - 4) * bossRatio,
-                          bossY + bossH - 2, hpPaint.boss);
-        hpPaint.text.setTextSize(22.0 * kx);
-        hpCanvas.drawText('BOSS ' + boss.cur + '/' + boss.max, bossX, bossY + bossH * 0.75, hpPaint.text);
+        var bossRatio = Math.max(0, Math.min(1, bossUnit.cur / bossUnit.max));
+        hpCanvas.drawRect(bossX - bossW / 2 - 2 * kx, bossY - 2 * ky,
+                          bossX + bossW / 2 + 2 * kx, bossY + bossH + 2 * ky, hpPaint.bg);
+        hpCanvas.drawRect(bossX - bossW / 2, bossY, bossX + bossW / 2, bossY + bossH, hpPaint.track);
+        hpCanvas.drawRect(bossX - bossW / 2 + 2 * kx, bossY + 2 * ky,
+                          bossX - bossW / 2 + 2 * kx + (bossW - 4 * kx) * bossRatio,
+                          bossY + bossH - 2 * ky, hpPaint.boss);
+        var bossLabel = 'BOSS ' + bossUnit.cur + '/' + bossUnit.max;
+        text.setTextSize(20.0 * kx);
+        if (hpPaint.outline !== null) hpCanvas.drawText(bossLabel, bossX, bossY + bossH * 0.78, hpPaint.outline);
+        hpCanvas.drawText(bossLabel, bossX, bossY + bossH * 0.78, text);
+    }
+}
+('BOSS ' + boss.cur + '/' + boss.max, bossX, bossY + bossH * 0.75, hpPaint.text);
     }
 }
 
@@ -216,8 +240,17 @@ function hpCreateOverlay(activity) {
             hpCanvas = Canvas.$new(hpBitmap);
 
             hpPaint.bg = Paint.$new();
-            hpPaint.bg.setColor(Color.argb(180, 0, 0, 0));
+            hpPaint.bg.setColor(Color.argb(255, 0, 0, 0));
             hpPaint.bg.setAntiAlias(true);
+            hpPaint.track = Paint.$new();
+            hpPaint.track.setColor(Color.argb(255, 245, 245, 245));
+            hpPaint.track.setAntiAlias(true);
+            hpPaint.outline = Paint.$new();
+            hpPaint.outline.setColor(Color.argb(255, 0, 0, 0));
+            hpPaint.outline.setAntiAlias(true);
+            hpPaint.outline.setTextAlign(Align.CENTER.value);
+            hpPaint.outline.setStyle(Java.use('android.graphics.Paint$Style').STROKE.value);
+            hpPaint.outline.setStrokeWidth(3.0);
             hpPaint.player = Paint.$new();
             hpPaint.player.setColor(Color.argb(255, 40, 220, 90));
             hpPaint.player.setAntiAlias(true);
