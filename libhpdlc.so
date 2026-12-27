@@ -78,7 +78,12 @@ function hpReadCamera() {
 function hpReadFieldScale() {
     try {
         var v = hpGetBase().add(0x3540).readFloat();
-       function hpDrawFrame() {
+        if (isFinite(v) && v > 0.05 && v < 5.0) return v;
+    } catch (e) {}
+    return 1.0;
+}
+
+function hpDrawFrame() {
     if (hpCanvas === null || hpBitmap === null) return;
     var w = hpBitmap.getWidth();
     var h = hpBitmap.getHeight();
