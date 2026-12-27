@@ -48,15 +48,15 @@ var HP_UNIT_TRAIT_OFFSET = 0x848D8;
 var HP_TRAITS = [
     { bit: 1 << 0, name: 'red',       color: 0xFFFF3030 },
     { bit: 1 << 1, name: 'floating',  color: 0xFF42B7FF },
-    { bit: 1 << 2, name: 'black',     color: 0xFF292929 },
+    { bit: 1 << 2, name: 'black',     color: 0xFF000000 },
     { bit: 1 << 3, name: 'metal',     color: 0xFFBFC7D1 },
-    { bit: 1 << 4, name: 'angel',     color: 0xFFFFD34E },
-    { bit: 1 << 5, name: 'alien',     color: 0xFF20C8C8 },
+    { bit: 1 << 4, name: 'angel',     color: 0xFFE6E6E6 },
+    { bit: 1 << 5, name: 'alien',     color: 0xFF2878FF },
     { bit: 1 << 6, name: 'zombie',    color: 0xFF9B59D0 },
     { bit: 1 << 7, name: 'ancient',   color: 0xFF4D8B43 },
     { bit: 1 << 8, name: 'witch',     color: 0xFFE34DAD },
     { bit: 1 << 9, name: 'apostle',   color: 0xFF58D9D2 },
-    { bit: 1 << 10, name: 'devil',    color: 0xFF7137B8 },
+    { bit: 1 << 10, name: 'devil',    color: 0xFF142B65 },
     { bit: 1 << 11, name: 'traitless',color: 0xFF9A9A9A }
 ];
 
