@@ -15,7 +15,6 @@ console.log('HPDLC_LOADED module=' + hpMod.base.toString());
 var hpBase = hpMod.base;
 var hpGetBase = new NativeFunction(hpBase.add(0x735B94), 'pointer', []);
 var hpUnits = [];
-var hpBases = [];
 var hpBattleActive = false;
 var hpImageView = null;
 var hpBitmap = null;
@@ -47,17 +46,6 @@ var HP_BOSS_THRESHOLD = 1000;
 function hpReadUnits() {
     var result = [];
     var b = hpGetBase();
-    var b0 = b.add(0 * 0xC804 + 0 * 0x3EC);
-    var b1 = b.add(1 * 0xC804 + 0 * 0x3EC);
-    var base0Cur = b0.add(0x848F0).readU32();
-    var base1Cur = b1.add(0x848F0).readU32();
-    var base0Max = b0.add(0x848EC).readU32();
-    var base1Max = b1.add(0x848EC).readU32();
-    hpBases = [
-        { team: 0, cur: base0Cur, max: base0Max },
-        { team: 1, cur: base1Cur, max: base1Max }
-    ];
-    hpBattleActive = base0Cur > 0 && base1Cur > 0 && base0Max > 0 && base1Max > 0;
     for (var team = 0; team < 2; team++) {
         for (var slot = 1; slot < 0x33; slot++) {
             var unit = b.add(team * 0xC804 + slot * 0x3EC);
@@ -75,6 +63,7 @@ function hpReadUnits() {
             }
         }
     }
+    hpBattleActive = result.length > 0;
     return result;
 }
 
@@ -106,19 +95,6 @@ function hpReadFieldScale() {
         text.setTextSize(26.0 * kx);
         hpCanvas.drawRect(w / 2 - 150 * kx, 20 * ky, w / 2 + 150 * kx, 70 * ky, hpPaint.bg);
         hpCanvas.drawText('HPDLC OK', w / 2, 58 * ky, text);
-    }
-
-    // Battle Cats-style base HP labels: enemy base on the left, player base on the right.
-    var baseTextSize = 34.0 * kx;
-    text.setTextSize(baseTextSize);
-    if (hpPaint.outline !== null) hpPaint.outline.setTextSize(baseTextSize);
-    for (var bi = 0; bi < hpBases.length; bi++) {
-        var base = hpBases[bi];
-        var bx = (base.team === 0 ? 0.71 : 0.29) * w;
-        var by = 0.355 * h;
-        var label = base.cur + '/' + base.max;
-        if (hpPaint.outline !== null) hpCanvas.drawText(label, bx, by, hpPaint.outline);
-        hpCanvas.drawText(label, bx, by, text);
     }
 
     var barW = 178.0 * kx;
