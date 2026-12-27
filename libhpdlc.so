@@ -87,7 +87,7 @@ function hpDrawTraitFill(left, top, right, bottom, ratio, mask) {
     for (var i = 0; i < traits.length; i++) {
         var x1 = left + i * segment;
         var x2 = (i === traits.length - 1) ? left + filled : x1 + segment;
-        hpPaint.enemy.setColor(traits[i].color);
+        hpPaint.enemy.setColor(traits[i].color | 0);
         hpCanvas.drawRect(x1, top, x2, bottom, hpPaint.enemy);
     }
 }
@@ -219,7 +219,7 @@ function hpDrawFrame() {
                           bossX + bossW / 2 + 2 * kx, bossY + bossH + 2 * ky, hpPaint.bg);
         hpCanvas.drawRect(bossX - bossW / 2, bossY, bossX + bossW / 2, bossY + bossH, hpPaint.track);
         hpDrawTraitFill(bossX - bossW / 2 + 2 * kx, bossY + 2 * ky,
-                        bossX - bossW / 2 + 2 * kx + (bossW - 4 * kx) * bossRatio,
+                        bossX + bossW / 2 - 2 * kx,
                         bossY + bossH - 2 * ky, bossRatio, bossUnit.traits);
         var bossLabel = String(bossUnit.cur);
         text.setTextSize(22.0 * kx);
