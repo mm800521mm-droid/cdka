@@ -1,0 +1,33 @@
+name: Assemble libgadget
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gadget_*.part'
+      - '.github/workflows/assemble-gadget.yml'
+  workflow_dispatch:
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join ordered parts
+        shell: bash
+        run: |
+          set -euo pipefail
+          : > libgadget.so
+          for i in $(seq -w 0 9); do
+            part="gadget_0${i}.part"
+            test -s "$part"
+            cat "$part" >> libgadget.so
+          done
+          test "$(stat -c%s libgadget.so)" -eq 39460000
+          file libgadget.so
+          sha256sum libgadget.so
+      - name: Upload assembled library
+        uses: actions/upload-artifact@v4
+        with:
+          name: libgadget-assembled
+          path: libgadget.so
+          if-no-files-found: error
+          retention-days: 30
