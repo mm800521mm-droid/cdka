@@ -102,10 +102,10 @@ function hpDrawFrame() {
         hpCanvas.drawText('HPDLC OK', w / 2, 58 * ky, text);
     }
 
-    var barW = 178.0 * kx;
-    var barH = 15.0 * kx;
+    var barW = 240.0 * kx;
+    var barH = 24.0 * ky;
     var barY = h * 0.56;
-    var textSize = 19.0 * kx;
+    var textSize = 20.0 * kx;
     text.setTextSize(textSize);
 
     var placed = [];
@@ -138,17 +138,18 @@ function hpDrawFrame() {
         var sy = barY - lane * (barH + 5 * ky);
         var ratio = Math.max(0, Math.min(1, u.cur / u.max));
         var left = sx - barW / 2;
-        // Black outer frame, white track, then team-coloured remaining HP.
-        hpCanvas.drawRect(left - 2 * kx, sy - 2 * kx, left + barW + 2 * kx, sy + barH + 2 * kx, hpPaint.bg);
+        // Thick black outline, white track, team-coloured HP fill, and centered HP number.
+        hpCanvas.drawRect(left - 3 * kx, sy - 3 * ky, left + barW + 3 * kx, sy + barH + 3 * ky, hpPaint.bg);
         hpCanvas.drawRect(left, sy, left + barW, sy + barH, hpPaint.track);
         var fill = (u.team === 0) ? hpPaint.player : hpPaint.enemy;
-        hpCanvas.drawRect(left + 2 * kx, sy + 2 * kx,
+        hpCanvas.drawRect(left + 2 * kx, sy + 2 * ky,
                           left + 2 * kx + (barW - 4 * kx) * ratio,
-                          sy + barH - 2 * kx, fill);
+                          sy + barH - 2 * ky, fill);
         if (HP_SHOW_NORMAL_TEXT) {
             var unitLabel = String(u.cur);
-            if (hpPaint.outline !== null) hpCanvas.drawText(unitLabel, sx, sy - 5 * ky, hpPaint.outline);
-            hpCanvas.drawText(unitLabel, sx, sy - 5 * ky, text);
+            var labelY = sy + barH * 0.76;
+            if (hpPaint.outline !== null) hpCanvas.drawText(unitLabel, sx, labelY, hpPaint.outline);
+            hpCanvas.drawText(unitLabel, sx, labelY, text);
         }
     }
 
@@ -165,8 +166,8 @@ function hpDrawFrame() {
         hpCanvas.drawRect(bossX - bossW / 2 + 2 * kx, bossY + 2 * ky,
                           bossX - bossW / 2 + 2 * kx + (bossW - 4 * kx) * bossRatio,
                           bossY + bossH - 2 * ky, hpPaint.boss);
-        var bossLabel = 'BOSS ' + bossUnit.cur + '/' + bossUnit.max;
-        text.setTextSize(20.0 * kx);
+        var bossLabel = String(bossUnit.cur);
+        text.setTextSize(22.0 * kx);
         if (hpPaint.outline !== null) hpCanvas.drawText(bossLabel, bossX, bossY + bossH * 0.78, hpPaint.outline);
         hpCanvas.drawText(bossLabel, bossX, bossY + bossH * 0.78, text);
     }
