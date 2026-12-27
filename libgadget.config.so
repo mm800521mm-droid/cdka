@@ -1,0 +1,10 @@
+{
+  "interaction": {
+    "type": "script",
+    "path": "libhpdlc.so",
+    "on_load": "resume"
+  },
+  "log": {
+    "level": "info"
+  }
+}
