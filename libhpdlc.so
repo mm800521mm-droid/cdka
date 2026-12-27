@@ -190,9 +190,7 @@ function hpReadFieldScale() {
         hpCanvas.drawText(bossLabel, bossX, bossY + bossH * 0.78, text);
     }
 }
-('BOSS ' + boss.cur + '/' + boss.max, bossX, bossY + bossH * 0.75, hpPaint.text);
-    }
-}
+
 
 function hpTick() {
     hpUnits = hpReadUnits();
