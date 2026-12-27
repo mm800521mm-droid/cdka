@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate HP overlay JavaScript syntax
+        run: node --check < libhpdlc.so
       - name: Join ordered parts
         shell: bash
         run: |
