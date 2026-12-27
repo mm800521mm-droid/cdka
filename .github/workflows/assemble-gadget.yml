@@ -21,7 +21,7 @@ jobs:
             test -s "$part"
             cat "$part" >> libgadget.so
           done
-          test "$(stat -c%s libgadget.so)" -eq 39460000
+          test "$(stat -c%s libgadget.so)" -eq 39442304
           file libgadget.so
           sha256sum libgadget.so
       - name: Upload assembled library
