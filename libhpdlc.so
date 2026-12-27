@@ -42,6 +42,55 @@ var HP_HEIGHT_REF = 1268.0;
 var HP_TEAM0_OFFSET = 504.6;
 var HP_TEAM1_OFFSET = 365.0;
 var HP_BOSS_THRESHOLD = 1000;
+// Battle Cats enemy trait flags (12 trait categories).
+// The trait mask is read from the adjacent per-unit trait field.
+var HP_UNIT_TRAIT_OFFSET = 0x848D8;
+var HP_TRAITS = [
+    { bit: 1 << 0, name: 'red',       color: 0xFFFF3030 },
+    { bit: 1 << 1, name: 'floating',  color: 0xFF42B7FF },
+    { bit: 1 << 2, name: 'black',     color: 0xFF292929 },
+    { bit: 1 << 3, name: 'metal',     color: 0xFFBFC7D1 },
+    { bit: 1 << 4, name: 'angel',     color: 0xFFFFD34E },
+    { bit: 1 << 5, name: 'alien',     color: 0xFF20C8C8 },
+    { bit: 1 << 6, name: 'zombie',    color: 0xFF9B59D0 },
+    { bit: 1 << 7, name: 'ancient',   color: 0xFF4D8B43 },
+    { bit: 1 << 8, name: 'witch',     color: 0xFFE34DAD },
+    { bit: 1 << 9, name: 'apostle',   color: 0xFF58D9D2 },
+    { bit: 1 << 10, name: 'devil',    color: 0xFF7137B8 },
+    { bit: 1 << 11, name: 'traitless',color: 0xFF9A9A9A }
+];
+
+function hpReadTraitMask(unit) {
+    try {
+        var mask = unit.add(HP_UNIT_TRAIT_OFFSET).readU32();
+        return (mask <= 0xFFF) ? mask : 0;
+    } catch (e) {
+        return 0;
+    }
+}
+
+function hpGetTraitList(mask) {
+    var list = [];
+    for (var i = 0; i < HP_TRAITS.length; i++) {
+        if ((mask & HP_TRAITS[i].bit) !== 0) list.push(HP_TRAITS[i]);
+    }
+    return list;
+}
+
+function hpDrawTraitFill(left, top, right, bottom, ratio, mask) {
+    var width = Math.max(0, right - left);
+    var filled = width * ratio;
+    if (filled <= 0) return;
+    var traits = hpGetTraitList(mask);
+    if (traits.length === 0) traits = [HP_TRAITS[0]];
+    var segment = filled / traits.length;
+    for (var i = 0; i < traits.length; i++) {
+        var x1 = left + i * segment;
+        var x2 = (i === traits.length - 1) ? left + filled : x1 + segment;
+        hpPaint.enemy.setColor(traits[i].color);
+        hpCanvas.drawRect(x1, top, x2, bottom, hpPaint.enemy);
+    }
+}
 
 function hpReadUnits() {
     var result = [];
@@ -58,7 +107,8 @@ function hpReadUnits() {
                     max: max,
                     cur: cur,
                     x: unit.add(0x848DC).readU32(),
-                    y: unit.add(0x848E0).readU32()
+                    y: unit.add(0x848E0).readU32(),
+                    traits: hpReadTraitMask(unit)
                 });
             }
         }
@@ -141,10 +191,15 @@ function hpDrawFrame() {
         // Thick black outline, white track, team-coloured HP fill, and centered HP number.
         hpCanvas.drawRect(left - 3 * kx, sy - 3 * ky, left + barW + 3 * kx, sy + barH + 3 * ky, hpPaint.bg);
         hpCanvas.drawRect(left, sy, left + barW, sy + barH, hpPaint.track);
-        var fill = (u.team === 0) ? hpPaint.player : hpPaint.enemy;
-        hpCanvas.drawRect(left + 2 * kx, sy + 2 * ky,
-                          left + 2 * kx + (barW - 4 * kx) * ratio,
-                          sy + barH - 2 * ky, fill);
+        var fillLeft = left + 2 * kx;
+        var fillTop = sy + 2 * ky;
+        var fillRight = left + 2 * kx + (barW - 4 * kx) * ratio;
+        var fillBottom = sy + barH - 2 * ky;
+        if (u.team === 0) {
+            hpCanvas.drawRect(fillLeft, fillTop, fillRight, fillBottom, hpPaint.player);
+        } else {
+            hpDrawTraitFill(fillLeft, fillTop, left + barW - 2 * kx, fillBottom, ratio, u.traits);
+        }
         if (HP_SHOW_NORMAL_TEXT) {
             var unitLabel = String(u.cur);
             var labelY = sy + barH * 0.76;
@@ -163,9 +218,9 @@ function hpDrawFrame() {
         hpCanvas.drawRect(bossX - bossW / 2 - 2 * kx, bossY - 2 * ky,
                           bossX + bossW / 2 + 2 * kx, bossY + bossH + 2 * ky, hpPaint.bg);
         hpCanvas.drawRect(bossX - bossW / 2, bossY, bossX + bossW / 2, bossY + bossH, hpPaint.track);
-        hpCanvas.drawRect(bossX - bossW / 2 + 2 * kx, bossY + 2 * ky,
-                          bossX - bossW / 2 + 2 * kx + (bossW - 4 * kx) * bossRatio,
-                          bossY + bossH - 2 * ky, hpPaint.boss);
+        hpDrawTraitFill(bossX - bossW / 2 + 2 * kx, bossY + 2 * ky,
+                        bossX - bossW / 2 + 2 * kx + (bossW - 4 * kx) * bossRatio,
+                        bossY + bossH - 2 * ky, bossRatio, bossUnit.traits);
         var bossLabel = String(bossUnit.cur);
         text.setTextSize(22.0 * kx);
         if (hpPaint.outline !== null) hpCanvas.drawText(bossLabel, bossX, bossY + bossH * 0.78, hpPaint.outline);
